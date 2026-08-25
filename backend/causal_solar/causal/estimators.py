@@ -10,7 +10,7 @@ from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegress
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.preprocessing import StandardScaler
 
-from causal_solar.forecasting.models import ForecastResult
+from causal_solar.forecasting.types import ForecastResult
 
 
 def ape_series(y_true: np.ndarray, y_pred: np.ndarray, eps: float = 1.0) -> np.ndarray:

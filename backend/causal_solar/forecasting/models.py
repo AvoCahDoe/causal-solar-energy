@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -21,9 +20,20 @@ try:
 except ImportError:  # pragma: no cover
     xgb = None
 
-import torch
-import torch.nn as nn
-from torch.utils.data import DataLoader, TensorDataset
+from causal_solar.forecasting.types import ForecastResult
+
+try:
+    import torch
+    import torch.nn as nn
+    from torch.utils.data import DataLoader, TensorDataset
+
+    TORCH_AVAILABLE = True
+except ImportError:
+    torch = None  # type: ignore
+    nn = None  # type: ignore
+    TensorDataset = None  # type: ignore
+    DataLoader = None  # type: ignore
+    TORCH_AVAILABLE = False
 
 
 def _mape(y_true: np.ndarray, y_pred: np.ndarray, eps: float = 1.0) -> float:
@@ -39,71 +49,64 @@ def _metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:
     }
 
 
-@dataclass
-class ForecastResult:
-    model_name: str
-    feature_set: str
-    metrics: dict[str, float]
-    y_true: np.ndarray
-    y_pred: np.ndarray
-    test_index: np.ndarray
-    model: Any
+if TORCH_AVAILABLE:
 
+    class LSTMForecaster(nn.Module):
+        def __init__(self, n_features: int, hidden: int = 64, layers: int = 2, dropout: float = 0.1):
+            super().__init__()
+            self.lstm = nn.LSTM(
+                input_size=n_features,
+                hidden_size=hidden,
+                num_layers=layers,
+                batch_first=True,
+                dropout=dropout if layers > 1 else 0.0,
+            )
+            self.head = nn.Sequential(nn.Linear(hidden, 32), nn.ReLU(), nn.Linear(32, 1))
 
-class LSTMForecaster(nn.Module):
-    def __init__(self, n_features: int, hidden: int = 64, layers: int = 2, dropout: float = 0.1):
-        super().__init__()
-        self.lstm = nn.LSTM(
-            input_size=n_features,
-            hidden_size=hidden,
-            num_layers=layers,
-            batch_first=True,
-            dropout=dropout if layers > 1 else 0.0,
-        )
-        self.head = nn.Sequential(nn.Linear(hidden, 32), nn.ReLU(), nn.Linear(32, 1))
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            out, _ = self.lstm(x)
+            return self.head(out[:, -1, :]).squeeze(-1)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: (B, 1, F) — single-step tabular as pseudo-sequence
-        out, _ = self.lstm(x)
-        return self.head(out[:, -1, :]).squeeze(-1)
+    def _device() -> torch.device:
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+    def train_lstm(
+        X_train: np.ndarray,
+        y_train: np.ndarray,
+        X_test: np.ndarray,
+        epochs: int = 12,
+        batch_size: int = 512,
+        lr: float = 1e-3,
+    ) -> tuple[LSTMForecaster, np.ndarray]:
+        device = _device()
+        model = LSTMForecaster(X_train.shape[1]).to(device)
+        opt = torch.optim.Adam(model.parameters(), lr=lr)
+        loss_fn = nn.MSELoss()
 
-def _device() -> torch.device:
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        xt = torch.tensor(X_train, dtype=torch.float32).unsqueeze(1)
+        yt = torch.tensor(y_train, dtype=torch.float32)
+        loader = DataLoader(TensorDataset(xt, yt), batch_size=batch_size, shuffle=True)
 
+        model.train()
+        for _ in range(epochs):
+            for xb, yb in loader:
+                xb, yb = xb.to(device), yb.to(device)
+                opt.zero_grad()
+                pred = model(xb)
+                loss = loss_fn(pred, yb)
+                loss.backward()
+                opt.step()
 
-def train_lstm(
-    X_train: np.ndarray,
-    y_train: np.ndarray,
-    X_test: np.ndarray,
-    epochs: int = 12,
-    batch_size: int = 512,
-    lr: float = 1e-3,
-) -> tuple[LSTMForecaster, np.ndarray]:
-    device = _device()
-    model = LSTMForecaster(X_train.shape[1]).to(device)
-    opt = torch.optim.Adam(model.parameters(), lr=lr)
-    loss_fn = nn.MSELoss()
+        model.eval()
+        with torch.no_grad():
+            xtest = torch.tensor(X_test, dtype=torch.float32).unsqueeze(1).to(device)
+            preds = model(xtest).cpu().numpy()
+        return model, preds
 
-    xt = torch.tensor(X_train, dtype=torch.float32).unsqueeze(1)
-    yt = torch.tensor(y_train, dtype=torch.float32)
-    loader = DataLoader(TensorDataset(xt, yt), batch_size=batch_size, shuffle=True)
+else:
 
-    model.train()
-    for _ in range(epochs):
-        for xb, yb in loader:
-            xb, yb = xb.to(device), yb.to(device)
-            opt.zero_grad()
-            pred = model(xb)
-            loss = loss_fn(pred, yb)
-            loss.backward()
-            opt.step()
-
-    model.eval()
-    with torch.no_grad():
-        xtest = torch.tensor(X_test, dtype=torch.float32).unsqueeze(1).to(device)
-        preds = model(xtest).cpu().numpy()
-    return model, preds
+    def train_lstm(*_args, **_kwargs):
+        raise RuntimeError("torch is required for LSTM training")
 
 
 def _fit_trees(name: str, X_train, y_train, X_test):
@@ -137,7 +140,7 @@ def _fit_trees(name: str, X_train, y_train, X_test):
         if xgb is None:
             raise RuntimeError("xgboost not installed")
         tree_method = "hist"
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        device = "cuda" if TORCH_AVAILABLE and torch.cuda.is_available() else "cpu"
         model = xgb.XGBRegressor(
             n_estimators=300,
             learning_rate=0.05,
