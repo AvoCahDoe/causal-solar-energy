@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import {
   api,
+  isLocalHost,
   type Forecasting,
   type Health,
   type Hte,
@@ -277,10 +278,10 @@ export function Dashboard() {
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
             <span className={`rounded-full px-3 py-1 ${health?.cuda ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>
-              {health?.cuda ? "GPU on" : "CPU"}
+              {!health ? "…" : health.cuda ? "GPU on" : "CPU"}
             </span>
             <span className={`rounded-full px-3 py-1 ${health?.deploy_mode === "cloud" ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-600"}`}>
-              {health?.deploy_mode === "cloud" ? "Cloud demo" : "Local mode"}
+              {!health ? "Connecting…" : health.deploy_mode === "cloud" ? "Cloud demo" : "Local mode"}
             </span>
           </div>
         </div>
@@ -289,11 +290,17 @@ export function Dashboard() {
       {loadError && (
         <div className="bg-red-50 px-4 py-3 text-sm text-red-700">
           Cannot reach the API.{" "}
-          {typeof window !== "undefined" &&
-          (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+          {isLocalHost()
             ? "Start the backend: cd backend && uvicorn app.main:app --port 8001"
-            : "The Render API may be waking up — wait 30s and refresh."}{" "}
+            : "The cloud API may be waking up — wait ~30s and click Retry."}{" "}
           ({loadError.slice(0, 120)})
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="ml-2 rounded border border-red-300 px-2 py-0.5 text-xs font-medium hover:bg-red-100"
+          >
+            Retry
+          </button>
         </div>
       )}
 

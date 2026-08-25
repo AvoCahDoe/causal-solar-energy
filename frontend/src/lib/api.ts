@@ -1,23 +1,20 @@
 /** Client-side API helpers. */
 
-const CLOUD_API = "https://causal-solar-api.onrender.com";
 const LOCAL_API = "http://127.0.0.1:8001";
+const CLOUD_API = "https://causal-solar-api.onrender.com";
+
+function isLocalHost(): boolean {
+  if (typeof window === "undefined") return false;
+  const h = window.location.hostname;
+  return h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+}
 
 function getApiBase(): string {
+  // Browser: always same-origin proxy (Next/Vercel rewrites → local or Render).
+  if (typeof window !== "undefined") return "";
+
   const fromEnv = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
-  if (fromEnv) return fromEnv;
-
-  if (typeof window === "undefined") {
-    return process.env.API_URL || LOCAL_API;
-  }
-
-  // Local dev: use Next.js rewrite proxy
-  if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-    return "";
-  }
-
-  // Hosted frontend (Vercel): talk to Render API directly
-  return CLOUD_API;
+  return fromEnv || process.env.API_URL || LOCAL_API;
 }
 
 function buildUrl(path: string): string {
@@ -25,8 +22,24 @@ function buildUrl(path: string): string {
   return base ? `${base}${path}` : `/api/backend${path}`;
 }
 
+async function fetchWithRetry(path: string, init?: RequestInit, attempts = 3): Promise<Response> {
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(buildUrl(path), { cache: "no-store", ...init });
+      return res;
+    } catch (e) {
+      lastError = e;
+      if (i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Failed to fetch");
+}
+
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(buildUrl(path), { cache: "no-store" });
+  const res = await fetchWithRetry(path);
   if (!res.ok) {
     const detail = await res.text();
     throw new Error(detail || res.statusText);
@@ -35,7 +48,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(buildUrl(path), {
+  const res = await fetchWithRetry(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -46,6 +59,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   }
   return res.json() as Promise<T>;
 }
+
+export { isLocalHost, CLOUD_API };
 
 export type Health = {
   status: string;
