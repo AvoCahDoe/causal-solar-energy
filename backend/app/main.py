@@ -6,7 +6,11 @@ import os
 import sys
 from pathlib import Path
 
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None  # type: ignore
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -54,8 +58,8 @@ def health():
     train = get_train_status()
     return HealthResponse(
         status="ok",
-        cuda=torch.cuda.is_available(),
-        gpu_name=torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        cuda=bool(torch and torch.cuda.is_available()),
+        gpu_name=torch.cuda.get_device_name(0) if torch and torch.cuda.is_available() else None,
         has_results=summary is not None,
         last_trained_at=(summary or {}).get("trained_at"),
         train_status=train.get("status"),
