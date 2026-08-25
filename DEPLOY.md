@@ -32,7 +32,7 @@ Push the repo to `causal-solar-energy` (public).
 
 ## 4. Smoke test
 
-1. Open Vercel URL
+1. Open https://causal-solar-energy.vercel.app
 2. **Overview** tab loads pre-trained results
 3. **Playground** → adjust confounding → **Run experiment** → see ATE chart
 4. **What-if** → move sliders → **Estimate effect**

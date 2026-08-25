@@ -6,8 +6,11 @@ Interactive causal ML demo — **run your own experiments** in the browser, or c
 
 ## Live demo
 
-- **App:** deploy to Vercel (see [DEPLOY.md](DEPLOY.md))
-- **API:** deploy to Render (see [render.yaml](render.yaml))
+- **App:** https://causal-solar-energy.vercel.app
+- **API:** https://causal-solar-api.onrender.com
+- **GitHub:** https://github.com/AvoCahDoe/causal-solar-energy
+
+Use the **Playground** tab to run your own causal experiments (no GPU required).
 
 ## Try it locally
 
