@@ -22,7 +22,6 @@ if str(BACKEND_ROOT) not in sys.path:
 from app.deps import read_json, results_dir
 from app.schemas import ExperimentRequest, HealthResponse, TrainRequest, WhatIfRequest
 from causal_solar.causal.playground import run_experiment, run_whatif
-from causal_solar.train_pipeline import get_train_status, start_train_async
 
 DEPLOY_MODE = os.environ.get("DEPLOY_MODE", "local")
 TRAIN_ENABLED = DEPLOY_MODE != "cloud"
@@ -55,7 +54,11 @@ def _require(name: str):
 @app.get("/health", response_model=HealthResponse)
 def health():
     summary = read_json("summary.json")
-    train = get_train_status()
+    train = {"status": "idle"}
+    if TRAIN_ENABLED:
+        from causal_solar.train_pipeline import get_train_status
+
+        train = get_train_status()
     return HealthResponse(
         status="ok",
         cuda=bool(torch and torch.cuda.is_available()),
@@ -137,12 +140,18 @@ def train(req: TrainRequest):
             status_code=503,
             detail="Full GPU training is disabled in cloud mode. Use POST /experiment or clone locally.",
         )
+    from causal_solar.train_pipeline import start_train_async
+
     kwargs = req.model_dump(exclude_none=True)
     return start_train_async(**kwargs)
 
 
 @app.get("/train/status")
 def train_status():
+    if not TRAIN_ENABLED:
+        return {"status": "disabled", "progress": 0, "message": "Training disabled in cloud mode"}
+    from causal_solar.train_pipeline import get_train_status
+
     return get_train_status()
 
 
