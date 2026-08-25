@@ -4,5 +4,11 @@
   "buildCommand": "npm run build",
   "env": {
     "NEXT_PUBLIC_API_URL": "https://causal-solar-api.onrender.com"
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/backend/:path*",
+      "destination": "https://causal-solar-api.onrender.com/:path*"
+    }
+  ]
 }

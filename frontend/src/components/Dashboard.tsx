@@ -288,7 +288,12 @@ export function Dashboard() {
 
       {loadError && (
         <div className="bg-red-50 px-4 py-3 text-sm text-red-700">
-          Cannot reach API (port 8001). Start the backend first.
+          Cannot reach the API.{" "}
+          {typeof window !== "undefined" &&
+          (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+            ? "Start the backend: cd backend && uvicorn app.main:app --port 8001"
+            : "The Render API may be waking up — wait 30s and refresh."}{" "}
+          ({loadError.slice(0, 120)})
         </div>
       )}
 

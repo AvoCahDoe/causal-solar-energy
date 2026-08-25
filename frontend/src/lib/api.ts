@@ -1,12 +1,32 @@
-/** Client-side API helpers. Prefer NEXT_PUBLIC_API_URL, else same-origin /api proxy. */
+/** Client-side API helpers. */
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  (typeof window === "undefined" ? process.env.API_URL || "http://127.0.0.1:8001" : "");
+const CLOUD_API = "https://causal-solar-api.onrender.com";
+const LOCAL_API = "http://127.0.0.1:8001";
+
+function getApiBase(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+  if (fromEnv) return fromEnv;
+
+  if (typeof window === "undefined") {
+    return process.env.API_URL || LOCAL_API;
+  }
+
+  // Local dev: use Next.js rewrite proxy
+  if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+    return "";
+  }
+
+  // Hosted frontend (Vercel): talk to Render API directly
+  return CLOUD_API;
+}
+
+function buildUrl(path: string): string {
+  const base = getApiBase();
+  return base ? `${base}${path}` : `/api/backend${path}`;
+}
 
 async function get<T>(path: string): Promise<T> {
-  const url = API_BASE ? `${API_BASE}${path}` : `/api/backend${path}`;
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await fetch(buildUrl(path), { cache: "no-store" });
   if (!res.ok) {
     const detail = await res.text();
     throw new Error(detail || res.statusText);
@@ -15,8 +35,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const url = API_BASE ? `${API_BASE}${path}` : `/api/backend${path}`;
-  const res = await fetch(url, {
+  const res = await fetch(buildUrl(path), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
