@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: causal-solar-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements-cloud.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PROJECT_ROOT
+        value: /opt/render/project/src
+      - key: DEPLOY_MODE
+        value: cloud
+      - key: PYTHON_VERSION
+        value: 3.11.7

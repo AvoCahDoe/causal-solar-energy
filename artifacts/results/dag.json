@@ -1,0 +1,54 @@
+{
+  "nodes": [
+    {
+      "id": "weather_regime",
+      "label": "Weather regime"
+    },
+    {
+      "id": "historical",
+      "label": "Historical conditions"
+    },
+    {
+      "id": "treatment",
+      "label": "Treatment T\n(advanced weather)"
+    },
+    {
+      "id": "outcome",
+      "label": "Forecast error Y"
+    },
+    {
+      "id": "site",
+      "label": "PV installation"
+    }
+  ],
+  "edges": [
+    {
+      "from": "weather_regime",
+      "to": "treatment"
+    },
+    {
+      "from": "weather_regime",
+      "to": "outcome"
+    },
+    {
+      "from": "historical",
+      "to": "treatment"
+    },
+    {
+      "from": "historical",
+      "to": "outcome"
+    },
+    {
+      "from": "treatment",
+      "to": "outcome"
+    },
+    {
+      "from": "site",
+      "to": "outcome"
+    },
+    {
+      "from": "site",
+      "to": "treatment"
+    }
+  ]
+}

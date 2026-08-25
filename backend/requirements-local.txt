@@ -1,0 +1,4 @@
+# Copy to backend/requirements.txt for local GPU dev (includes torch + pvlib)
+-r requirements-cloud.txt
+torch>=2.4.0
+pvlib>=0.11.0

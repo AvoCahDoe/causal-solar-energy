@@ -1,0 +1,16 @@
+data/raw/
+data/processed/
+artifacts/results/*.parquet
+artifacts/results/*.tmp
+**/__pycache__/
+**/*.pyc
+.venv/
+backend/.venv/
+frontend/node_modules/
+frontend/.next/
+*.pt
+*.pkl
+*.joblib
+.DS_Store
+.env
+.env.local
