@@ -30,6 +30,18 @@ import {
   type WhatIfResult,
 } from "@/lib/api";
 import { prettyMethod, regimeColor } from "@/lib/chart-utils";
+import {
+  FALLBACK_FORECASTING,
+  FALLBACK_HTE,
+  FALLBACK_PREDICTIONS,
+  FALLBACK_ROBUSTNESS,
+  FALLBACK_SUMMARY,
+  interpretHte,
+  interpretOverview,
+  interpretRobustness,
+} from "@/data/fallback";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Takeaway } from "@/components/Takeaway";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -91,11 +103,12 @@ function ChartTip({
 export function Dashboard() {
   const [tab, setTab] = useState<TabId>("overview");
   const [health, setHealth] = useState<Health | null>(null);
-  const [summary, setSummary] = useState<Summary | null>(null);
-  const [forecasting, setForecasting] = useState<Forecasting | null>(null);
-  const [hte, setHte] = useState<Hte | null>(null);
-  const [robustness, setRobustness] = useState<Robustness | null>(null);
-  const [predictions, setPredictions] = useState<PredictionsSample | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(FALLBACK_SUMMARY);
+  const [forecasting, setForecasting] = useState<Forecasting | null>(FALLBACK_FORECASTING);
+  const [hte, setHte] = useState<Hte | null>(FALLBACK_HTE);
+  const [robustness, setRobustness] = useState<Robustness | null>(FALLBACK_ROBUSTNESS);
+  const [predictions, setPredictions] = useState<PredictionsSample | null>(FALLBACK_PREDICTIONS);
+  const [usingFallback, setUsingFallback] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedRegime, setSelectedRegime] = useState<string | "all">("all");
@@ -128,11 +141,8 @@ export function Dashboard() {
       setHealth(h);
       setLoadError(null);
       if (!h.has_results) {
-        setSummary(null);
-        setForecasting(null);
-        setHte(null);
-        setRobustness(null);
-        setPredictions(null);
+        // Keep bundled GPU results visible; interactive tabs still need API.
+        setUsingFallback(true);
         return;
       }
       const [s, f, ht, r, p] = await Promise.all([
@@ -147,7 +157,9 @@ export function Dashboard() {
       setHte(ht);
       setRobustness(r);
       setPredictions(p);
+      setUsingFallback(false);
     } catch (e) {
+      setUsingFallback(true);
       setLoadError(e instanceof Error ? e.message : "API unreachable");
     }
   }, []);
@@ -216,6 +228,25 @@ export function Dashboard() {
     })).filter((row) => !row.hidden);
   }, [predictions, selectedRegime]);
 
+  const overviewStory = useMemo(
+    () => (summary && hte && forecasting ? interpretOverview(summary, hte, forecasting) : null),
+    [summary, hte, forecasting],
+  );
+  const hteStory = useMemo(() => (hte ? interpretHte(hte) : null), [hte]);
+  const robustStory = useMemo(
+    () => (robustness ? interpretRobustness(robustness) : null),
+    [robustness],
+  );
+
+  const modeLabel = !health
+    ? usingFallback
+      ? "Bundled results"
+      : "Connecting…"
+    : health.deploy_mode === "cloud"
+      ? "Cloud demo"
+      : "Local mode";
+  const healthLabel = !health ? (usingFallback ? "Offline OK" : "…") : health.cuda ? "GPU on" : "CPU";
+
   const propensityChart = useMemo(() => {
     const hist = robustness?.overlap.histogram;
     if (!hist) return [];
@@ -268,39 +299,28 @@ export function Dashboard() {
 
   return (
     <div className="min-h-screen bg-bg">
-      <header className="border-b border-border bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
-          <div>
-            <h1 className="text-xl font-bold text-text">CausalSolar</h1>
-            <p className="text-sm text-muted">
-              Does advanced weather info cause lower forecast error?
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className={`rounded-full px-3 py-1 ${health?.cuda ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>
-              {!health ? "…" : health.cuda ? "GPU on" : "CPU"}
-            </span>
-            <span className={`rounded-full px-3 py-1 ${health?.deploy_mode === "cloud" ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-600"}`}>
-              {!health ? "Connecting…" : health.deploy_mode === "cloud" ? "Cloud demo" : "Local mode"}
-            </span>
-          </div>
-        </div>
-      </header>
+      <SiteHeader healthLabel={healthLabel} modeLabel={modeLabel} />
 
       {loadError && (
-        <div className="bg-red-50 px-4 py-3 text-sm text-red-700">
-          Cannot reach the API.{" "}
+        <div className="bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Live API unreachable — showing bundled GPU results.{" "}
           {isLocalHost()
-            ? "Start the backend: cd backend && uvicorn app.main:app --port 8001"
-            : "The cloud API may be waking up — wait ~30s and click Retry."}{" "}
-          ({loadError.slice(0, 120)})
+            ? "Start the backend for Playground / What-if: uvicorn on port 8001."
+            : "Playground may wake the cloud API (~30s)."}{" "}
+          ({loadError.slice(0, 80)})
           <button
             type="button"
             onClick={() => void refresh()}
-            className="ml-2 rounded border border-red-300 px-2 py-0.5 text-xs font-medium hover:bg-red-100"
+            className="ml-2 rounded border border-amber-300 px-2 py-0.5 text-xs font-medium hover:bg-amber-100"
           >
-            Retry
+            Retry API
           </button>
+        </div>
+      )}
+
+      {usingFallback && !loadError && (
+        <div className="bg-emerald-50 px-4 py-2 text-sm text-emerald-900">
+          Showing committed GPU run results (ATE ≈ −10.3%). Interactive Playground needs the API.
         </div>
       )}
 
@@ -352,6 +372,15 @@ export function Dashboard() {
 
         {tab === "overview" && (
           <>
+            {overviewStory && (
+              <Takeaway
+                title="Key finding"
+                headline={overviewStory.headline}
+                bullets={overviewStory.bullets}
+                footer="Negatives mean lower forecast error — advanced weather helps, especially when skies are difficult."
+              />
+            )}
+
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Stat
                 label="True ATE"
@@ -422,7 +451,10 @@ export function Dashboard() {
 
             <div className="card p-5 text-sm text-muted">
               <strong className="text-text">Setup:</strong> T=1 uses GHI/DNI/cloud features; T=0 uses basic
-              weather only. Y = forecast error (%). Semi-synthetic design with known ground truth for validation.
+              weather only. Y = forecast error (%). Semi-synthetic design with known ground truth for validation.{" "}
+              <a href="/documentation" className="font-medium text-accent hover:underline">
+                Full methods →
+              </a>
             </div>
           </>
         )}
@@ -571,6 +603,16 @@ export function Dashboard() {
         )}
 
         {tab === "forecasts" && (
+          <div className="space-y-4">
+            <Takeaway
+              title="Predictive value"
+              headline="Advanced weather features cut MAPE roughly in half for tree ensembles — but that is not yet a causal claim."
+              bullets={[
+                "LightGBM / XGBoost / RF all improve sharply with GHI, DNI, and cloud inputs.",
+                "LSTM lags in this short-horizon setup; ensembles dominate the selected pair.",
+                "Causal tabs answer whether the improvement is attributable to the weather product under confounding.",
+              ]}
+            />
           <div className="card p-5">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="font-semibold text-text">Model comparison</h2>
@@ -613,9 +655,20 @@ export function Dashboard() {
               </ResponsiveContainer>
             </div>
           </div>
+          </div>
         )}
 
         {tab === "causal" && (
+          <div className="space-y-4">
+            <Takeaway
+              title="Causal ATE"
+              headline={`Ground-truth ATE ≈ ${summary?.true_ate.toFixed(2) ?? "—"}%: advanced weather causes lower absolute % error on average.`}
+              bullets={[
+                "Doubly robust and T-learner recover truth with sub-0.2 pp bias in this run.",
+                "IPW and S-learner are more sensitive to propensity / model misspecification.",
+                "Green dashed line marks known τ* from the semi-synthetic design — the gold standard for method checks.",
+              ]}
+            />
           <div className="card p-5">
             <h2 className="font-semibold text-text">Average treatment effect by method</h2>
             <p className="text-sm text-muted">
@@ -654,10 +707,19 @@ export function Dashboard() {
               </ResponsiveContainer>
             </div>
           </div>
+          </div>
         )}
 
         {tab === "weather" && (
           <>
+            {hteStory && (
+              <Takeaway
+                title="When weather products pay off"
+                headline={hteStory.headline}
+                bullets={hteStory.bullets}
+                footer={hteStory.takeaway}
+              />
+            )}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {hteChart.map((row) => (
                 <button
@@ -743,6 +805,14 @@ export function Dashboard() {
         )}
 
         {tab === "robust" && robustness && (
+          <div className="space-y-4">
+            {robustStory && (
+              <Takeaway
+                title="Can we trust the ATE?"
+                headline={robustStory.headline}
+                bullets={robustStory.bullets}
+              />
+            )}
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="card p-5">
               <h2 className="font-semibold">Propensity overlap</h2>
@@ -792,6 +862,7 @@ export function Dashboard() {
                 </ResponsiveContainer>
               </div>
             </div>
+          </div>
           </div>
         )}
 

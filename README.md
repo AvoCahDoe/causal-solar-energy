@@ -7,10 +7,11 @@ Interactive causal ML demo — **run your own experiments** in the browser, or c
 ## Live demo
 
 - **App:** https://causal-solar-energy.vercel.app
+- **Documentation:** https://causal-solar-energy.vercel.app/documentation
 - **API:** https://causal-solar-api.onrender.com
 - **GitHub:** https://github.com/AvoCahDoe/causal-solar-energy
 
-Use the **Playground** tab to run your own causal experiments (no GPU required).
+The dashboard ships with **bundled GPU results** (true ATE ≈ −10.3%) so charts stay readable even when the free-tier API is cold. Use **Playground** when the API is awake to run your own experiments.
 
 ## Try it locally
 
@@ -49,10 +50,14 @@ Or use the **Train** tab in the UI (disabled on cloud deploy).
 
 ## Methods
 
+See the in-app **[Documentation](https://causal-solar-energy.vercel.app/documentation)** page for the full write-up (design, estimators, validation, interpreted findings).
+
 1. **Forecasting:** RF, LightGBM, XGBoost, LSTM
 2. **Classical causal:** regression, IPW, doubly robust
 3. **Causal ML:** S/T/X-Learner, Causal Forest
 4. **Validation:** bootstrap CIs, placebo, sensitivity, temporal PEHE
+
+**Headline result (bundled run):** advanced weather causes ≈ −10.3 pp absolute error on average; payoff is small under clear skies and largest under extreme regimes.
 
 ## API
 

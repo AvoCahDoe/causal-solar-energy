@@ -1,0 +1,72 @@
+{
+  "trained_at": "2026-08-25T21:30:46.019115+00:00",
+  "cuda": true,
+  "gpu_name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "data": {
+    "start": "2022-06-01",
+    "end": "2023-06-30",
+    "sites": [
+      {
+        "id": "seville",
+        "name": "Seville, ES"
+      },
+      {
+        "id": "munich",
+        "name": "Munich, DE"
+      },
+      {
+        "id": "phoenix",
+        "name": "Phoenix, US"
+      }
+    ],
+    "n_rows": 14680,
+    "n_causal": 3670,
+    "treatment_rate": 0.5858310626702997
+  },
+  "true_ate": -10.26228452989464,
+  "ate_table": [
+    {
+      "method": "regression_adjustment",
+      "ate": -9.877751901128333,
+      "ate_true": -10.26228452989464,
+      "abs_bias": 0.38453262876630667
+    },
+    {
+      "method": "ipw",
+      "ate": -10.815022760914255,
+      "ate_true": -10.26228452989464,
+      "abs_bias": 0.5527382310196156
+    },
+    {
+      "method": "doubly_robust",
+      "ate": -10.346127019373546,
+      "ate_true": -10.26228452989464,
+      "abs_bias": 0.08384248947890605
+    },
+    {
+      "method": "s_learner",
+      "ate": -9.317910613699736,
+      "ate_true": -10.26228452989464,
+      "abs_bias": 0.9443739161949036
+    },
+    {
+      "method": "t_learner",
+      "ate": -10.40548921134937,
+      "ate_true": -10.26228452989464,
+      "abs_bias": 0.14320468145472987
+    },
+    {
+      "method": "x_learner",
+      "ate": -10.52474314851314,
+      "ate_true": -10.26228452989464,
+      "abs_bias": 0.26245861861850095
+    },
+    {
+      "method": "causal_forest",
+      "ate": -9.795883896246067,
+      "ate_true": -10.26228452989464,
+      "abs_bias": 0.466400633648572
+    }
+  ],
+  "research_question": "What is the causal effect of incorporating advanced weather information on solar forecasting error, and does this effect vary across weather regimes?"
+}
