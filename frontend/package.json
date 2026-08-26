@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "framer-motion": "^13.1.1",
+    "katex": "^0.18.4",
+    "mermaid": "^11.17.2",
     "next": "15.5.24",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -18,6 +20,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
+    "@types/katex": "^0.16.8",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
