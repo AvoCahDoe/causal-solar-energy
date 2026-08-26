@@ -18,14 +18,12 @@ import {
 } from "recharts";
 import {
   api,
-  isLocalHost,
   type Forecasting,
   type Health,
   type Hte,
   type PredictionsSample,
   type Robustness,
   type Summary,
-  type TrainStatus,
   type ExperimentResult,
   type WhatIfResult,
 } from "@/lib/api";
@@ -41,6 +39,7 @@ import {
   interpretRobustness,
 } from "@/data/fallback";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
 import { Takeaway } from "@/components/Takeaway";
 
 const TABS = [
@@ -52,7 +51,6 @@ const TABS = [
   { id: "weather", label: "By weather" },
   { id: "series", label: "Error series" },
   { id: "robust", label: "Robustness" },
-  { id: "train", label: "Train" },
 ] as const;
 
 const ESTIMATORS = [
@@ -102,13 +100,13 @@ function ChartTip({
 
 export function Dashboard() {
   const [tab, setTab] = useState<TabId>("overview");
-  const [health, setHealth] = useState<Health | null>(null);
+  const [, setHealth] = useState<Health | null>(null);
   const [summary, setSummary] = useState<Summary | null>(FALLBACK_SUMMARY);
   const [forecasting, setForecasting] = useState<Forecasting | null>(FALLBACK_FORECASTING);
   const [hte, setHte] = useState<Hte | null>(FALLBACK_HTE);
   const [robustness, setRobustness] = useState<Robustness | null>(FALLBACK_ROBUSTNESS);
   const [predictions, setPredictions] = useState<PredictionsSample | null>(FALLBACK_PREDICTIONS);
-  const [usingFallback, setUsingFallback] = useState(true);
+  const [, setUsingFallback] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedRegime, setSelectedRegime] = useState<string | "all">("all");
@@ -116,9 +114,6 @@ export function Dashboard() {
   const [showBasic, setShowBasic] = useState(true);
   const [showAdvanced, setShowAdvanced] = useState(true);
   const [seriesView, setSeriesView] = useState<"errors" | "tau">("errors");
-
-  const [trainStatus, setTrainStatus] = useState<TrainStatus | null>(null);
-  const [training, setTraining] = useState(false);
 
   const [confounding, setConfounding] = useState(1.0);
   const [expSeed, setExpSeed] = useState(42);
@@ -167,20 +162,6 @@ export function Dashboard() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-
-  useEffect(() => {
-    if (!training) return;
-    const id = setInterval(async () => {
-      const s = await api.trainStatus();
-      setTrainStatus(s);
-      if (s.status === "completed") {
-        setTraining(false);
-        void refresh();
-      }
-      if (s.status === "failed") setTraining(false);
-    }, 2000);
-    return () => clearInterval(id);
-  }, [training, refresh]);
 
   const hteChart = useMemo(() => {
     return REGIMES.map((regime) => {
@@ -238,14 +219,7 @@ export function Dashboard() {
     [robustness],
   );
 
-  const modeLabel = !health
-    ? usingFallback
-      ? "Bundled results"
-      : "Connecting…"
-    : health.deploy_mode === "cloud"
-      ? "Cloud demo"
-      : "Local mode";
-  const healthLabel = !health ? (usingFallback ? "Offline OK" : "…") : health.cuda ? "GPU on" : "CPU";
+  const badge = summary != null ? `ATE ${summary.true_ate.toFixed(1)}%` : "Demo";
 
   const propensityChart = useMemo(() => {
     const hist = robustness?.overlap.histogram;
@@ -256,19 +230,6 @@ export function Dashboard() {
       control: hist.control[i] ?? 0,
     }));
   }, [robustness]);
-
-  async function startTrain() {
-    if (health?.train_enabled === false) return;
-    setTraining(true);
-    setTrainStatus(null);
-    try {
-      await api.train({ lstm_epochs: 8, seed: 42 });
-      setTrainStatus(await api.trainStatus());
-    } catch (e) {
-      setTraining(false);
-      setExpError(e instanceof Error ? e.message : "Train failed");
-    }
-  }
 
   async function runExperiment() {
     setExpLoading(true);
@@ -298,29 +259,19 @@ export function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
-      <SiteHeader healthLabel={healthLabel} modeLabel={modeLabel} />
+    <div className="flex min-h-screen flex-col bg-bg">
+      <SiteHeader badge={badge} />
 
       {loadError && (
-        <div className="bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Live API unreachable — showing bundled GPU results.{" "}
-          {isLocalHost()
-            ? "Start the backend for Playground / What-if: uvicorn on port 8001."
-            : "Playground may wake the cloud API (~30s)."}{" "}
-          ({loadError.slice(0, 80)})
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950">
+          Interactive Playground is temporarily unavailable. Published results below remain available.{" "}
           <button
             type="button"
             onClick={() => void refresh()}
-            className="ml-2 rounded border border-amber-300 px-2 py-0.5 text-xs font-medium hover:bg-amber-100"
+            className="font-medium underline underline-offset-2 hover:no-underline"
           >
-            Retry API
+            Retry
           </button>
-        </div>
-      )}
-
-      {usingFallback && !loadError && (
-        <div className="bg-emerald-50 px-4 py-2 text-sm text-emerald-900">
-          Showing committed GPU run results (ATE ≈ −10.3%). Interactive Playground needs the API.
         </div>
       )}
 
@@ -341,7 +292,7 @@ export function Dashboard() {
         </div>
       </nav>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6">
         {/* Regime filter — shared across weather + series tabs */}
         {(tab === "weather" || tab === "series" || tab === "overview") && (
           <div className="flex flex-wrap items-center gap-2">
@@ -865,46 +816,9 @@ export function Dashboard() {
           </div>
           </div>
         )}
-
-        {tab === "train" && (
-          <div className="card p-5">
-            <h2 className="font-semibold">Retrain pipeline</h2>
-            {health?.train_enabled === false ? (
-              <p className="mt-3 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
-                Full GPU training is disabled on the hosted demo. Use the <strong>Playground</strong> tab to
-                run experiments, or clone the repo locally for full training.
-              </p>
-            ) : (
-              <>
-                <p className="mt-1 text-sm text-muted">
-                  Fetches weather, trains forecasters + causal models on GPU (~2–3 min).
-                </p>
-                <button
-                  type="button"
-                  disabled={training}
-                  onClick={() => void startTrain()}
-                  className="mt-4 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
-                >
-                  {training ? "Training…" : "Start training"}
-                </button>
-                {trainStatus && (
-                  <>
-                    <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-200">
-                      <div
-                        className="h-full bg-accent transition-all"
-                        style={{ width: `${trainStatus.progress}%` }}
-                      />
-                    </div>
-                    <p className="mt-2 text-sm text-muted">
-                      {trainStatus.progress}% — {trainStatus.message}
-                    </p>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

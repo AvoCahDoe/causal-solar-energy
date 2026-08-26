@@ -203,7 +203,7 @@ export function DocsFigures() {
             </ResponsiveContainer>
           </div>
           <figcaption className="mt-2 text-center text-sm text-muted">
-            Figure: estimated ATE by method (bundled GPU run).
+            Figure: estimated ATE by method (published study run).
           </figcaption>
         </figure>
       </section>
@@ -316,24 +316,16 @@ export function DocsFigures() {
           </table>
         </div>
         <p className="text-sm text-muted">
-          Math rendered with{" "}
-          <a className="text-accent hover:underline" href="https://katex.org/" target="_blank" rel="noreferrer">
-            KaTeX
-          </a>
-          ; diagrams with{" "}
-          <a className="text-accent hover:underline" href="https://mermaid.js.org/" target="_blank" rel="noreferrer">
-            Mermaid
-          </a>
-          ; charts with Recharts. Source:{" "}
+          Open-source repository:{" "}
           <a
             className="text-accent hover:underline"
             href="https://github.com/AvoCahDoe/causal-solar-energy"
             target="_blank"
             rel="noreferrer"
           >
-            GitHub
+            github.com/AvoCahDoe/causal-solar-energy
           </a>
-          .
+          . Author: Farid Elboubkraoui.
         </p>
       </section>
     </div>

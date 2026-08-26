@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f4f6f9;
+  --bg: #f3f5f8;
   --card: #ffffff;
-  --text: #1a2332;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #2563eb;
+  --text: #15202b;
+  --muted: #5b6b7c;
+  --border: #dde3ea;
+  --accent: #1d4ed8;
   --accent-soft: #dbeafe;
-  --good: #059669;
-  --warn: #d97706;
-  --bad: #dc2626;
+  --good: #047857;
+  --warn: #b45309;
+  --bad: #b91c1c;
 }
 
 @theme inline {
@@ -21,13 +21,14 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
 
 .card {
@@ -69,7 +70,6 @@ body {
   border-color: #94a3b8;
 }
 
-/* KaTeX on documentation pages */
 .katex {
   font-size: 1.05em;
   color: var(--text);
@@ -79,4 +79,8 @@ body {
   margin: 0.75rem 0;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+h1, h2 {
+  font-family: var(--font-serif), Georgia, serif;
 }

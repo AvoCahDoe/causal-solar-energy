@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
 import { DocsFigures } from "@/components/docs/DocsFigures";
 
 export const metadata: Metadata = {
-  title: "Documentation — CausalSolar",
+  title: "Documentation",
   description:
-    "Methods, causal design, KaTeX formulas, Mermaid DAG, and result figures for CausalSolar.",
+    "Research question, causal design, estimators, validation, and interpreted findings for CausalSolar.",
 };
 
 const TOC = [
@@ -22,10 +23,10 @@ const TOC = [
 
 export default function DocumentationPage() {
   return (
-    <div className="min-h-screen bg-bg">
-      <SiteHeader healthLabel="Docs" modeLabel="Methods" />
+    <div className="flex min-h-screen flex-col bg-bg">
+      <SiteHeader badge="Methods" />
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[200px_1fr]">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-10 px-4 py-10 lg:grid-cols-[200px_1fr]">
         <aside className="lg:sticky lg:top-6 lg:self-start">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Contents</p>
           <nav className="mt-3 space-y-0.5 text-sm">
@@ -49,14 +50,15 @@ export default function DocumentationPage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-accent">Documentation</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-text">Methods & interpretation</h1>
             <p className="mt-3 max-w-2xl text-muted">
-              Formal estimands (KaTeX), causal DAG and pipeline (Mermaid), and result figures from the
-              bundled GPU run.
+              Formal setup, estimators, robustness checks, and how to read the live results.
             </p>
           </header>
 
           <DocsFigures />
         </div>
       </div>
+
+      <SiteFooter />
     </div>
   );
 }

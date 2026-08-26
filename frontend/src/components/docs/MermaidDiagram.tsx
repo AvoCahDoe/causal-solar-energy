@@ -24,7 +24,7 @@ export function MermaidDiagram({ chart, caption, className = "" }: Props) {
           startOnLoad: false,
           theme: "neutral",
           securityLevel: "strict",
-          fontFamily: "var(--font-inter), system-ui, sans-serif",
+          fontFamily: "var(--font-sans), system-ui, sans-serif",
           flowchart: { curve: "basis", padding: 16 },
         });
         const { svg } = await mermaid.render(`mmd-${id}`, chart.trim());

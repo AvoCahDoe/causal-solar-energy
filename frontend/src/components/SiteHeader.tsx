@@ -4,11 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 type Props = {
-  healthLabel?: string;
-  modeLabel?: string;
+  badge?: string | null;
 };
 
-export function SiteHeader({ healthLabel = "…", modeLabel = "Connecting…" }: Props) {
+export function SiteHeader({ badge = null }: Props) {
   const pathname = usePathname();
   const onDocs = pathname?.startsWith("/documentation");
 
@@ -17,17 +16,17 @@ export function SiteHeader({ healthLabel = "…", modeLabel = "Connecting…" }:
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
         <div className="flex flex-wrap items-end gap-6">
           <div>
-            <Link href="/" className="text-xl font-bold text-text hover:text-accent">
+            <Link href="/" className="text-xl font-bold tracking-tight text-text hover:text-accent">
               CausalSolar
             </Link>
-            <p className="text-sm text-muted">
-              Does advanced weather info cause lower forecast error?
+            <p className="mt-0.5 text-sm text-muted">
+              Causal effect of advanced weather on solar forecast error
             </p>
           </div>
-          <nav className="flex gap-1 text-sm">
+          <nav className="flex gap-1 text-sm" aria-label="Primary">
             <Link
               href="/"
-              className={`rounded-lg px-3 py-1.5 ${
+              className={`rounded-lg px-3 py-1.5 transition ${
                 !onDocs ? "bg-accent-soft font-medium text-accent" : "text-muted hover:text-accent"
               }`}
             >
@@ -35,7 +34,7 @@ export function SiteHeader({ healthLabel = "…", modeLabel = "Connecting…" }:
             </Link>
             <Link
               href="/documentation"
-              className={`rounded-lg px-3 py-1.5 ${
+              className={`rounded-lg px-3 py-1.5 transition ${
                 onDocs ? "bg-accent-soft font-medium text-accent" : "text-muted hover:text-accent"
               }`}
             >
@@ -43,20 +42,11 @@ export function SiteHeader({ healthLabel = "…", modeLabel = "Connecting…" }:
             </Link>
           </nav>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-gray-100 px-3 py-1 text-gray-600">{healthLabel}</span>
-          <span
-            className={`rounded-full px-3 py-1 ${
-              modeLabel === "Cloud demo"
-                ? "bg-amber-100 text-amber-800"
-                : modeLabel === "Bundled results"
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-gray-100 text-gray-600"
-            }`}
-          >
-            {modeLabel}
+        {badge && (
+          <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
+            {badge}
           </span>
-        </div>
+        )}
       </div>
     </header>
   );

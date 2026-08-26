@@ -2,7 +2,7 @@
 
 **Research question:** What is the causal effect of incorporating advanced weather information on solar forecasting error, and does that effect vary across weather regimes?
 
-Interactive causal ML demo — **run your own experiments** in the browser, or clone for full GPU training.
+Interactive causal ML demo for portfolio / research showcase — explore published results, run your own experiments in the browser, or clone for full GPU training.
 
 ## Live demo
 
@@ -11,7 +11,17 @@ Interactive causal ML demo — **run your own experiments** in the browser, or c
 - **API:** https://causal-solar-api.onrender.com
 - **GitHub:** https://github.com/AvoCahDoe/causal-solar-energy
 
-The dashboard ships with **bundled GPU results** (true ATE ≈ −10.3%) so charts stay readable even when the free-tier API is cold. Use **Playground** when the API is awake to run your own experiments.
+**Headline result:** advanced weather causes ≈ **−10.3 pp** absolute forecast error on average; the payoff is small under clear skies and largest under extreme regimes.
+
+## What to explore
+
+| Section | What you get |
+|---------|----------------|
+| **Overview** | Key finding, ATE, effect by weather regime |
+| **Playground** | Re-run causal estimators under adjustable confounding |
+| **What-if** | Treatment effect under a weather scenario |
+| **Forecasts / Causal / Robustness** | Model comparison, ATE table, validation suite |
+| **Documentation** | Formal design, math, DAG, interpreted findings |
 
 ## Try it locally
 
@@ -30,54 +40,20 @@ cd frontend && npm install && npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## What you can test
-
-### Playground (hosted + local)
-
-No GPU retrain needed. Adjust **confounding strength**, pick an **estimator**, click **Run experiment** — see how ATE bias changes vs ground truth.
-
-### What-if
-
-Enter cloud cover, GHI, temperature, hour → estimated treatment effect under that weather regime.
-
-### Full pipeline (local GPU only)
+Full GPU retrain:
 
 ```bash
 python -m causal_solar.train
 ```
 
-Or use the **Train** tab in the UI (disabled on cloud deploy).
-
 ## Methods
 
-See the in-app **[Documentation](https://causal-solar-energy.vercel.app/documentation)** page for the full write-up (design, estimators, validation, interpreted findings).
+See **[Documentation](https://causal-solar-energy.vercel.app/documentation)** for the full write-up.
 
-1. **Forecasting:** RF, LightGBM, XGBoost, LSTM
-2. **Classical causal:** regression, IPW, doubly robust
-3. **Causal ML:** S/T/X-Learner, Causal Forest
-4. **Validation:** bootstrap CIs, placebo, sensitivity, temporal PEHE
-
-**Headline result (bundled run):** advanced weather causes ≈ −10.3 pp absolute error on average; payoff is small under clear skies and largest under extreme regimes.
-
-## API
-
-| Endpoint | Description |
-|----------|-------------|
-| `POST /experiment` | Run interactive causal experiment |
-| `POST /whatif` | Weather scenario effect estimate |
-| `GET /results/summary` | ATE table |
-| `GET /results/hte` | Effects by weather regime |
-| `POST /train` | Full GPU pipeline (local only) |
-
-## Repo layout
-
-```
-backend/                 FastAPI + causal_solar package
-frontend/                Next.js dashboard
-artifacts/results/       Pre-trained JSON + causal_sample.json
-research_proposal.md     1–2 page research proposal
-DEPLOY.md                Vercel + Render instructions
-```
+1. **Forecasting:** RF, LightGBM, XGBoost, LSTM  
+2. **Classical causal:** regression, IPW, doubly robust  
+3. **Causal ML:** S/T/X-Learner, Causal Forest  
+4. **Validation:** bootstrap CIs, placebo, sensitivity, temporal PEHE  
 
 ## Author
 
