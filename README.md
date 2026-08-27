@@ -1,5 +1,10 @@
 # CausalSolar
 
+[![Live Demo](https://img.shields.io/badge/demo-live-00C7B7?logo=vercel)](https://causal-solar-energy.vercel.app)
+[![API](https://img.shields.io/badge/API-Render-46E3B7?logo=render)](https://causal-solar-api.onrender.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/AvoCahDoe/causal-solar-energy?label=release)](https://github.com/AvoCahDoe/causal-solar-energy/releases)
+
 **Research question:** What is the causal effect of incorporating advanced weather information on solar forecasting error, and does that effect vary across weather regimes?
 
 Interactive causal ML demo for portfolio / research showcase — explore published results, run your own experiments in the browser, or clone for full GPU training.
@@ -10,6 +15,7 @@ Interactive causal ML demo for portfolio / research showcase — explore publish
 - **Documentation:** https://causal-solar-energy.vercel.app/documentation
 - **API:** https://causal-solar-api.onrender.com
 - **GitHub:** https://github.com/AvoCahDoe/causal-solar-energy
+- **Release:** https://github.com/AvoCahDoe/causal-solar-energy/releases/tag/v1.0.0
 
 **Headline result:** advanced weather causes ≈ **−10.3 pp** absolute forecast error on average; the payoff is small under clear skies and largest under extreme regimes.
 
